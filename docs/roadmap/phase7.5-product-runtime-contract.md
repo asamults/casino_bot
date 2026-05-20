@@ -1,6 +1,6 @@
 # Phase 7.5 — Product / legal / runtime contract
 
-Status: **next** (documentation and small README alignment — **not** a large rewrite).
+Status: **closed** (2026-05-20). Authoritative product/runtime contract for operators, contributors, and compliance review. Documentation and README alignment only — **no** Phase 8 implementation in this phase.
 
 **Purpose:** Fix the business and engineering contract **before** Phase 8 checkout and real payments. Readable by developers, operators, future-you, and compliance/legal reviewers.
 
@@ -63,11 +63,11 @@ Per-game stake limits (`COIN_FLIP_MIN_BET`, `BONUS_WHEEL_MIN_BET`, etc.) still a
 
 ## README / ops alignment (Phase 7.5 deliverables)
 
-- [ ] README **Domain** section links here and states game access = **units + threshold** (not subscription).
-- [ ] `.env.prod.example` validated with:
-  `PYTHONPATH=src python scripts/validate_env_contract.py --env-file .env.prod.example`
-- [ ] No docs pointing at non-existent `scripts/ops/validate_env_contract.py`
-- [ ] Optional: one-page pointer in `docs/legal/legal-product-brief-uk-phase0.md` or product note — tokens, games, no cash-out
+- [x] README **Domain** section links here and states game access = **units + threshold** (not subscription).
+- [x] `.env.prod.example` validated with:
+  `PYTHONPATH=src python scripts/validate_env_contract.py --env-file .env.prod.example` → `OK: env contract valid`
+- [x] No docs point at the obsolete ops env-contract path; canonical path: `scripts/validate_env_contract.py`
+- [x] Pointer in `docs/legal/legal-product-brief-uk-phase0.md` — tokens, games, no cash-out, no daily debit (runtime contract)
 
 ---
 

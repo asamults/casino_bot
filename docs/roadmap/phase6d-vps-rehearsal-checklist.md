@@ -47,10 +47,18 @@ ps aux | grep -E "casino_bot.telegram_bot.polling|telegram.*polling" | grep -v g
 - [ ] `/wheel` (bonus wheel)
 - [ ] Path with balance below `GAME_ACCESS_MIN_TOKENS` → `access_tokens_required` message; balance unchanged
 
+## Production vs development rehearsal
+
+| Context | `ENVIRONMENT` | Notes |
+|---------|---------------|--------|
+| Dev / local rehearsal | `development` | Validates unit, smoke, Telegram flows; polling allowlist typically includes `development`. |
+| **Target production VPS** | **`production`** | Set `TELEGRAM_POLLING_ALLOWED_ENVIRONMENTS` so production is allowed (e.g. `production` only). Re-run this checklist on that host before calling it “prod live”. |
+
 ## Done when
 
 - Runbook steps in `docs/ops/telegram-polling-production-runbook.md` match what you executed (note any deltas in ops notes).
 - Operator can start/stop/restart and find logs without developer help.
+- If moving runtime to another machine: **disable** polling on the old host (`systemctl disable --now`) to avoid duplicate `getUpdates` on the same token.
 
 ## References
 

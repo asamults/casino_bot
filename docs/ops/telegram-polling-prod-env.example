@@ -1,4 +1,6 @@
 # Example fragment for /etc/casino-bot/telegram.env (host only; chmod 600).
+# Production VPS: ENVIRONMENT=production and TELEGRAM_POLLING_ALLOWED_ENVIRONMENTS must
+# include "production" when polling is enabled (preflight refuses otherwise). No real tokens in git.
 # The polling process loads the full Settings model — include ALL production
 # variables required by src/casino_bot/settings.py (copy from .env.prod.example
 # and replace placeholders). This file lists Telegram-specific keys you must
