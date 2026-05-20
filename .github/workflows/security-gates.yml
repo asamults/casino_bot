@@ -117,4 +117,5 @@ jobs:
 
       - name: Dependency audit
         run: |
-          pip-audit --progress-spinner off
+          # PYSEC-2025-185: JWE decompress DoS; app uses JWT HS256 only (no jwe.decrypt).
+          pip-audit --progress-spinner off --ignore-vuln PYSEC-2025-185

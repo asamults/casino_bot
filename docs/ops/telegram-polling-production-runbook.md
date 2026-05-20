@@ -133,6 +133,43 @@ From the repo root (on the server, after configuring env and systemd):
 
 See script `--help` for options (`--skip-systemd`, optional `--api-ready-url`).
 
+## Troubleshooting
+
+### `ModuleNotFoundError: No module named 'telegram'`
+
+The unit uses **`/opt/casino-bot/app/.venv/bin/python`**. Importing only `casino_bot` is not enough — install **`requirements.txt`** (includes `python-telegram-bot`) into that venv.
+
+One-shot (from a checkout at `/opt/casino-bot/app`):
+
+```bash
+sudo ./scripts/ops/telegram_polling_prod_venv_install.sh
+```
+
+Manual steps (same logic):
+
+```bash
+sudo systemctl stop casino-bot-telegram-polling.service
+sudo /opt/casino-bot/app/.venv/bin/python -m pip install --upgrade pip
+sudo /opt/casino-bot/app/.venv/bin/pip install -r /opt/casino-bot/app/requirements.txt
+sudo /opt/casino-bot/app/.venv/bin/pip install -e /opt/casino-bot/app
+sudo chown -R casino-bot:casino-bot /opt/casino-bot/app/.venv
+sudo -u casino-bot /opt/casino-bot/app/.venv/bin/python -c \
+  "from telegram.error import InvalidToken; import casino_bot; print('OK')"
+sudo systemctl daemon-reload
+sudo systemctl reset-failed casino-bot-telegram-polling.service
+sudo systemctl start casino-bot-telegram-polling.service
+```
+
+Expect **`OK`**, then **`active (running)`** and a **single** `pgrep` line for `casino_bot.telegram_bot.polling`.
+
+### `status=217/USER` — Failed to determine user credentials
+
+The **`User=`** / **`Group=`** in the unit must exist (`getent passwd casino-bot`). Create the user and fix ownership of `/opt/casino-bot/app` (see **Service user** above), then `daemon-reload` and restart.
+
+### Preflight / env after imports work
+
+If Python starts but the service exits immediately, check **`/etc/casino-bot/telegram.env`**: `TELEGRAM_BOT_ENABLED`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_POLLING_ALLOWED_ENVIRONMENTS` (must include `ENVIRONMENT`), `DATABASE_URL`, and the rest of the production `Settings` contract.
+
 ## Token rotation (leak response)
 
 If a token is exposed: revoke or rotate via **@BotFather** (`/revoke`, `/token`), update **`/etc/casino-bot/telegram.env`**, then:

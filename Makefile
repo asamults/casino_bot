@@ -13,7 +13,7 @@ ci-check:
 	ruff format --check .
 	pytest -q
 	bandit -r src -ll
-	pip-audit --progress-spinner off
+	pip-audit --progress-spinner off --ignore-vuln PYSEC-2025-185
 
 # GameDay drills (M3W3)
 drill-smoke:

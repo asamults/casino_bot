@@ -5,7 +5,7 @@ Status: **design only** — **no implementation** until this document is reviewe
 **Prerequisites:**
 
 - Phase 7 merged and migrated on target environments (`balance_units`, `delta_units`).
-- Phase 7.5 contract accepted (`phase7.5-product-runtime-contract.md`).
+- Phase 7.5 contract closed (`phase7.5-product-runtime-contract.md`).
 - VPS polling rehearsal done or scheduled (`phase6d-vps-rehearsal-checklist.md`).
 
 **Non-goals:** new billing provider; new games; cash-out; changing game access rules.

@@ -27,8 +27,10 @@ password). Never commit them.
 - [ ] `ENVIRONMENT=production` env contract validated (host-only file):
 
   ```bash
-  ENVIRONMENT=production python scripts/validate_env_contract.py --env-file /path/to/.env.prod
+  PYTHONPATH=src python scripts/validate_env_contract.py --env-file /path/to/.env.prod
   ```
+
+  (Uses `ENVIRONMENT=production` inside the env file; same command as CI with `.env.prod.example`.)
 
   Adjust `DATABASE_URL` and other vars in the subprocess environment if your
   validator invocation requires overrides (mirror CI prod gate).

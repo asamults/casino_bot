@@ -7,13 +7,26 @@
 
 ---
 
+### Runtime contract (engineering — Phase 7.5, authoritative for shipped behavior)
+
+This Phase 0 brief remains the **counsel questionnaire**; implemented product rules are summarized in **`docs/roadmap/phase7.5-product-runtime-contract.md`** and **`docs/roadmap/current-program-status.md`**.
+
+- **Tokens:** integer **`token_units`** in DB; **`TOKEN_UNIT_SCALE = 1000`** (1 visible token = 1000 units). Ledger and `token_accounts.balance_units` are source of truth.
+- **Games:** entertainment framing; play allowed when **`balance_units >= GAME_ACCESS_MIN_TOKENS * TOKEN_UNIT_SCALE`**; reject **`access_tokens_required`**. **Not** gated by `user_has_active_subscription` or billing entitlement rows.
+- **No cash-out** / no token-to-money redemption unless a separate legal decision and deliberate implementation.
+- **No monetary winnings** in product copy unless UK counsel clears (non-monetary / digital entertainment prizes only until then).
+- **No daily access debit**, **`charge_daily_access`**, or subscription timer that auto-debits tokens for “daily play.”
+- **Token packages (future Phase 8):** £1 / £5 / £20 → fixed unit credits via **`economy_service`** only — design: **`docs/roadmap/phase8-token-package-checkout.md`** (no checkout code until an explicit implementation task).
+
+---
+
 ### 1) Product summary (what we are building)
 
 - **Channel**: Telegram bot.
 - **Audience**: **18+ only**.
 - **Economy**:
   - Users may receive and spend **tokens** inside the product.
-  - Tokens are intended to be used for “stakes” (spend-to-play actions) and may be **debited per action** and/or **debited daily** depending on the chosen mechanic.
+  - Tokens are intended to be used for spend-to-play actions (per-round stakes). **Current runtime (Phase 7.5):** per-action debits only — **no** daily automatic access debit (see runtime contract above).
   - Tokens may be **credited** on “win”.
 - **Outcomes / “prizes”**:
   - Non-cash “prize” may include **music / sound playback**.
@@ -125,7 +138,7 @@ Counsel must provide written guidance for:
 
 - RNG / pseudo-RNG for entertainment outcomes.
 - Tables of outcomes / probability tuning (internal).
-- Token debits per action / daily debits **only using non-purchased tokens**.
+- Token debits per action **only using non-purchased tokens** (Phase 1–2 prototype; **no** daily access debit in current runtime — see Phase 7.5 contract).
 - Token credits on “win” **only using non-purchased tokens**.
 - “Lootbox-like” reveals **only** if no paid entry and prizes have no external value.
 

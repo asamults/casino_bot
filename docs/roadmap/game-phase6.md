@@ -1,18 +1,18 @@
 # Game Phase 6 — Universal delivery, token access, audio cues
 
 Status: **closed** (balance gate shipped). Builds on Phases 1–5 and observability Phase 4B.
-**Follow-on:** Phase 7 (`token_units`), Phase 7.5 contract, Phase 8 checkout — see `current-program-status.md`.
+**Follow-on:** Phase 7 (`token_units`), Phase 7.5 contract (`phase7.5-product-runtime-contract.md`), Phase 8 checkout — see `current-program-status.md`.
 
 ## Product model (canonical)
 
 **Purchasing tokens = commercial access to the product.** Implementation credits the user’s **token ledger** via the existing billing + economy path when checkout is wired (no new billing provider in Phase 6).
 
-**Access to play a game = token balance threshold** `GAME_ACCESS_MIN_TOKENS` (default **1**, aligned with minimum stakes). There is **no** daily automatic debit, no `charge_daily_access`, and no `daily_access_*` / `subscription_daily_debit_*` metrics or fields in this phase.
+**Access to play a game** (aligned with Phase 7 / 7.5): **`balance_units >= GAME_ACCESS_MIN_TOKENS * TOKEN_UNIT_SCALE`** (default scale **1000**). Reject code **`access_tokens_required`**. **`user_has_active_subscription` / entitlement is not a game gate.** There is **no** daily automatic debit, no `charge_daily_access`, and no `daily_access_*` / `subscription_daily_debit_*` metrics or fields.
 
 Flow:
 
 ```text
-money → token package purchase → token ledger credit → balance gate (`GAME_ACCESS_MIN_TOKENS`) → game stake / win / loss
+money → token package purchase → token ledger credit (token_units) → balance gate (units threshold) → game stake / win / loss
 ```
 
 - **No daily automatic debit** in Phase 6 (and not part of this spec).
@@ -26,9 +26,9 @@ Buying a token package is **commercial access** to the product: checkout (when w
 
 There is **no** daily access debit in Phase 6.
 
-Game access is **balance-based**: a user can play only when their token balance is **at or above** `GAME_ACCESS_MIN_TOKENS`. If the balance is **below** that threshold, the game is rejected **before** stake checks and **before** any token movement for that round.
+Game access is **balance-based (integer units)**: a user can play only when **`balance_units`** is at or above **`GAME_ACCESS_MIN_TOKENS * TOKEN_UNIT_SCALE`**. If below, the game is rejected **before** stake checks and **before** any token movement for that round.
 
-Recommended initial value: `GAME_ACCESS_MIN_TOKENS=1`, aligned with per-game minimum stakes (`COIN_FLIP_MIN_BET=1`, `BONUS_WHEEL_MIN_BET=1`): *if you can place the minimum bet, you can enter the game flow* (individual bets may still fail later for insufficient balance for a larger stake).
+Recommended initial value: `GAME_ACCESS_MIN_TOKENS=1` with `TOKEN_UNIT_SCALE=1000`, aligned with per-game minimum stakes (`COIN_FLIP_MIN_BET=1`, `BONUS_WHEEL_MIN_BET=1`): *if you can place the minimum bet, you can enter the game flow* (individual bets may still fail later for insufficient balance for a larger stake).
 
 Stricter option (product choice): e.g. `GAME_ACCESS_MIN_TOKENS=100`.
 
@@ -100,9 +100,9 @@ Introduce shared types (names indicative; adjust to repo style):
 
 ## 6B — Balance gate (implementation note)
 
-- In `games/service.py`, for **new** rounds only (after the idempotency-key early return for replays): load balance, compare to `GAME_ACCESS_MIN_TOKENS`, **then** cooldown, **then** stake vs balance. Access failure is **before** cooldown and stake checks.
+- In `games/service.py`, for **new** rounds only (after the idempotency-key early return for replays): load **`balance_units`**, compare to **`GAME_ACCESS_MIN_TOKENS * TOKEN_UNIT_SCALE`**, **then** cooldown, **then** stake vs balance. Access failure is **before** cooldown and stake checks.
 - On failure: raise `GameEngineRejected("access_tokens_required", ...)`; **no** new `GameRound` and **no** ledger movement for that interaction.
-- The **gameplay** gate is **ledger balance vs `GAME_ACCESS_MIN_TOKENS`** only (no parallel “access timer” in this phase).
+- The **gameplay** gate is **ledger units vs threshold** only (no subscription/entitlement gate, no parallel “access timer” in this phase).
 
 ---
 
