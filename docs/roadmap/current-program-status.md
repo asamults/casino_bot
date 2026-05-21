@@ -1,6 +1,6 @@
 # Current program status
 
-Last updated for baseline: **`main` = `origin/main`**, tag **`phase7-token-units-accounting-green-2026-05-15`** (Phase 7 PR #24 merged). Phase **7.5** contract closed 2026-05-20 (docs only).
+Last updated for baseline: **`main` = `origin/main`**, HEAD **`79139e2`**, tag **`phase7.5-product-runtime-contract-green-2026-05-20`** (Phase 7.5 PR #29). Prior: Phase 7 @ `8ee9503`, Phase 6D/6 tagged.
 
 ## Phase closure table
 
@@ -11,7 +11,7 @@ Last updated for baseline: **`main` = `origin/main`**, tag **`phase7-token-units
 | 6 | Balance gate, `access_tokens_required` | Closed (`phase6-balance-access-green-2026-05-14`) | — |
 | 6D | systemd unit, runbook, smoke, prod env examples | **Closed** (`phase6d-prod-telegram-polling-green-2026-05-14`, PR #23) | **Host rehearsal closed** (dev env); **prod VPS** needs `ENVIRONMENT=production` — see below |
 | 7 | Integer `token_units`, `TOKEN_UNIT_SCALE=1000` | **Closed** (PR #24, tag above) | Run migrations on each environment |
-| 7.5 | Product / legal / runtime contract | **Closed** | `phase7.5-product-runtime-contract.md` |
+| 7.5 | Product / legal / runtime contract | **Closed** (PR #29, tag `phase7.5-product-runtime-contract-green-2026-05-20`) | `phase7.5-product-runtime-contract.md` |
 
 ### Phase 6D: two layers (important)
 
@@ -37,8 +37,8 @@ Legacy float columns (if any remain) are **compatibility mirrors only** until re
 |------|-------|--------|
 | Game + ledger architecture | **8/10** | Idempotent rounds, units, compliance, adapter separation |
 | Telegram runtime readiness | **~8/10** on rehearsed host; **prod VPS** still needs production env | One poller discipline; prod allowlist |
-| Payment readiness | **6/10** | Billing skeleton; package checkout not closed |
-| Prod / business readiness | **5.5–6/10** | Legal/product contract + prod API surface still in flight |
+| Payment readiness | **6/10** | Design doc exists; **design review** then implementation |
+| Prod / business readiness | **6/10** | Phase 7.5 contract closed; prod API + prod VPS env still open |
 
 **Strengths:** round idempotency, integer units, ledger as source of truth, metrics, systemd/runbook, no entitlement in game path, no daily debit model.
 
@@ -78,4 +78,6 @@ Phase 7 closed
 - `phase6-balance-access-green-2026-05-14`
 - `phase6d-prod-telegram-polling-green-2026-05-14`
 - `phase7-token-units-accounting-green-2026-05-15`
-- `phase7.5-product-runtime-contract-green-2026-05-20` (optional after merge)
+- `phase7.5-product-runtime-contract-green-2026-05-20`
+
+**Suggested branch for Phase 8 design review:** `phase8-token-package-checkout-design-review` (docs only until design is signed off).
