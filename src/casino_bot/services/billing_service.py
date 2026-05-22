@@ -15,6 +15,8 @@ from casino_bot.billing.providers.base import (
     NormalizedBillingEvent,
     NotImplementedForProvider,
 )
+from casino_bot.billing import token_packages
+from casino_bot.services import economy_service
 from casino_bot.core.metrics import (
     observe_duration_seconds,
     webhook_dead_letter_total,
@@ -67,6 +69,11 @@ def process_normalized_event(
         db.flush()
         return "ignored"
 
+    if event.event_type == "checkout.session.completed":
+        return _process_token_package_checkout_webhook(
+            db, event_row=event_row, event=event
+        )
+
     if event.status is None and event.event_type:
         event_row.status = "ignored"
         event_row.error_message = "Unsupported event type"
@@ -114,6 +121,72 @@ def process_normalized_event(
             "user_id": user.id,
             "status": sub.status,
             "entitlement_active": sub.entitlement_active,
+        },
+    )
+    db.flush()
+    return "processed"
+
+
+def _process_token_package_checkout_webhook(
+    db: Session, *, event_row: BillingWebhookEvent, event: NormalizedBillingEvent
+) -> str:
+    if event.provider != "stripe":
+        event_row.status = "ignored"
+        event_row.error_message = "Token package checkout is Stripe-only"
+        event_row.processed_at = utcnow()
+        db.flush()
+        return "ignored"
+
+    if (event.payment_status or "").lower() != "paid":
+        event_row.status = "ignored"
+        event_row.error_message = "Checkout not paid"
+        event_row.last_error_code = "checkout_unpaid"
+        event_row.processed_at = utcnow()
+        db.flush()
+        return "ignored"
+
+    package_id = event.package_id
+    if not package_id or not token_packages.is_valid_package_id(package_id):
+        event_row.status = "failed"
+        event_row.error_message = "Unknown or missing package_id"
+        event_row.last_error_code = "unknown_package_id"
+        event_row.last_error_message = "Unknown or missing package_id"
+        event_row.processed_at = utcnow()
+        webhook_failed_total.labels(event.provider, "unknown_package_id").inc()
+        db.flush()
+        return "failed"
+
+    user = _resolve_user(db, event)
+    if user is None:
+        event_row.status = "failed"
+        event_row.error_message = "Unable to map event to user"
+        event_row.last_error_code = "mapping_failed"
+        event_row.processed_at = utcnow()
+        webhook_failed_total.labels(event.provider, "mapping_failed").inc()
+        db.flush()
+        return "failed"
+
+    pkg = token_packages.get_package(package_id)
+    economy_service.adjust_user_tokens(
+        db,
+        user_id=user.id,
+        delta_units=pkg.delta_units,
+        reason=f"token_package:{package_id}",
+        actor="billing-webhook",
+    )
+    event_row.status = "processed"
+    event_row.processed_at = utcnow()
+    webhook_processed_total.labels(event.provider).inc()
+    audit_log(
+        db,
+        actor="billing-webhook",
+        action="token_package_credited",
+        details={
+            "provider": event.provider,
+            "external_event_id": event.external_event_id,
+            "user_id": user.id,
+            "package_id": package_id,
+            "delta_units": pkg.delta_units,
         },
     )
     db.flush()
@@ -266,6 +339,76 @@ def _validate_plan(plan_code: str) -> None:
                 "message": "Unknown or unsupported plan",
             },
         )
+
+
+def create_token_package_checkout_session(
+    db: Session,
+    *,
+    user_id: int,
+    package_id: str,
+    success_url: str,
+    cancel_url: str,
+) -> dict:
+    if not settings.BILLING_ENABLE_CHECKOUT:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "CHECKOUT_DISABLED", "message": "Checkout is disabled"},
+        )
+    if settings.BILLING_PROVIDER_PRIMARY != "stripe":
+        raise HTTPException(
+            status_code=501,
+            detail={
+                "code": "PROVIDER_NOT_SUPPORTED",
+                "message": "Token package checkout is Stripe-only in Phase 8",
+            },
+        )
+    if not token_packages.is_valid_package_id(package_id):
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_PACKAGE_ID",
+                "message": "Unknown or unsupported token package",
+            },
+        )
+    _validate_return_url(success_url)
+    _validate_return_url(cancel_url)
+    user = db.query(User).filter(User.id == user_id).first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    pkg = token_packages.get_package(package_id)
+    adapter = get_primary_provider_adapter()
+    customer_id = adapter.create_or_get_customer(
+        user_id=user_id,
+        email_hint=None,
+        existing_customer_id=user.billing_customer_id,
+    )
+    user.billing_customer_id = customer_id
+    result = adapter.create_checkout_session(
+        customer_id=customer_id,
+        plan_code=package_id,
+        success_url=success_url,
+        cancel_url=cancel_url,
+        user_id=user_id,
+    )
+    audit_log(
+        db,
+        actor=f"user:{user_id}",
+        action="token_package_checkout_session_created",
+        details={
+            "provider": result.provider,
+            "package_id": package_id,
+            "delta_units": pkg.delta_units,
+            "customer_id": mask_token_like(customer_id),
+        },
+    )
+    db.commit()
+    return {
+        "provider": result.provider,
+        "package_id": package_id,
+        "delta_units": pkg.delta_units,
+        "checkout_url": result.checkout_url,
+        "session_id": result.session_id,
+    }
 
 
 def create_checkout_session(
