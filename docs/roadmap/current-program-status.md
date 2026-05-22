@@ -1,83 +1,78 @@
 # Current program status
 
-Last updated for baseline: **`main` = `origin/main`**, HEAD **`79139e2`**, tag **`phase7.5-product-runtime-contract-green-2026-05-20`** (Phase 7.5 PR #29). Prior: Phase 7 @ `8ee9503`, Phase 6D/6 tagged.
+Last updated for baseline: **`main` = `origin/main`**, HEAD **`71c4fb2`** — **Phase 8 token package checkout** (PR #34).
 
 ## Phase closure table
 
-| Phase | Scope | Code/docs in repo | Operational proof |
-|-------|--------|-------------------|-------------------|
-| 4 | Metrics, guardrails, Grafana | Closed | Use prod traffic to tune |
-| 5 | Game catalog, `bonus_wheel` | Closed | — |
-| 6 | Balance gate, `access_tokens_required` | Closed (`phase6-balance-access-green-2026-05-14`) | — |
-| 6D | systemd unit, runbook, smoke, prod env examples | **Closed** (`phase6d-prod-telegram-polling-green-2026-05-14`, PR #23) | **Host rehearsal closed** (dev env); **prod VPS** needs `ENVIRONMENT=production` — see below |
-| 7 | Integer `token_units`, `TOKEN_UNIT_SCALE=1000` | **Closed** (PR #24, tag above) | Run migrations on each environment |
-| 7.5 | Product / legal / runtime contract | **Closed** (PR #29, tag `phase7.5-product-runtime-contract-green-2026-05-20`) | `phase7.5-product-runtime-contract.md` |
+| Phase | Scope | Status |
+|-------|--------|--------|
+| 4 | Metrics / observability | Closed (tag `phase4-game-observability-green-2026-05-12`) |
+| 5 | Game catalog + `bonus_wheel` | Closed (`phase5-game-catalog-green-2026-05-12`) |
+| 6 | Balance gate `access_tokens_required` | Closed (`phase6-balance-access-green-2026-05-14`) |
+| 6D | Polling systemd + runbook + smoke | Closed in repo (`phase6d-prod-telegram-polling-green-2026-05-14`) |
+| 6D ops | Host rehearsal (dev env) | **Done** |
+| 6D ops | Prod VPS + `ENVIRONMENT=production` | **Pending** |
+| 7 | Integer `token_units` | Closed (`phase7-token-units-accounting-green-2026-05-15`) |
+| 7.5 | Product/runtime contract | Closed (`phase7.5-product-runtime-contract-green-2026-05-20`) |
+| 8 design | Checkout design review | Closed (`phase8-checkout-design-review-green-2026-05-20` @ `ef1b2db`) |
+| 8 impl | Token package checkout **code** | **Closed in repo** (PR #34 @ `71c4fb2`) — `token_packages.py`, Stripe path, tests |
 
-### Phase 6D: two layers (important)
+### Git note (prep docs)
 
-| Layer | Meaning | Status |
-|-------|---------|--------|
-| **6D implementation** | Unit file, runbook, smoke script, tests, env examples | **Done** |
-| **6D host rehearsal** | `systemctl` active, smoke OK, one `casino-bot` poller, Telegram `/start` `/me` `/balance` `/status`, DB OK | **Closed** on rehearsal host (ran with `ENVIRONMENT=development`) |
-| **6D production VPS** | Same checklist on target VPS with **`ENVIRONMENT=production`** and polling allowlist including production | **Pending** until that host is the runtime |
+- PR **#31** added `phase8-implementation-prep.md`; PR **#33** **reverted** it on `main`.
+- Launch decisions from prep live in **PR #31 commit history** / branch `phase8-implementation-prep`, not on current `main`. Re-merge or copy decisions into `phase8-token-package-checkout.md` if you want them on `main`.
 
-**Production env (final VPS):** set `ENVIRONMENT=production` and ensure `TELEGRAM_POLLING_ALLOWED_ENVIRONMENTS` allows production (or is explicitly `production` only). Do not run a second poller (e.g. local systemd + VPS) with the **same** bot token.
+### What Phase 8 code does (summary)
 
-**Local dev machine:** if runtime moves to VPS, keep local unit **disabled**: `sudo systemctl disable --now casino-bot-telegram-polling.service`.
+- Package IDs: **`pack_100`**, **`pack_1000`**, **`pack_10000`** → fixed **`delta_units`** via `economy_service`.
+- Stripe checkout + webhook crediting path (see `billing_service.py`, `tests/test_phase8_token_package_checkout.py`).
+- Telegram: checkout hints when **`BILLING_ENABLE_CHECKOUT=true`** (`user_ops` / balance flow).
+- Defaults: **`BILLING_ENABLE_CHECKOUT=false`**, **`BILLING_ENABLE_WEBHOOKS=false`** in examples — **no accidental live money**.
 
-## Engineering boundary crossed (Phase 7)
+## Where you are on the roadmap
 
-Money-adjacent token accounting should use **integer `token_units`** only in active paths. Checkout and real customer payments must **not** be built on float balances.
-
-Legacy float columns (if any remain) are **compatibility mirrors only** until removed in a follow-up migration — not source of truth.
-
-## Maturity snapshot (subjective)
-
-| Area | Score | Notes |
-|------|-------|--------|
-| Game + ledger architecture | **8/10** | Idempotent rounds, units, compliance, adapter separation |
-| Telegram runtime readiness | **~8/10** on rehearsed host; **prod VPS** still needs production env | One poller discipline; prod allowlist |
-| Payment readiness | **6/10** | Design doc exists; **design review** then implementation |
-| Prod / business readiness | **6/10** | Phase 7.5 contract closed; prod API + prod VPS env still open |
-
-**Strengths:** round idempotency, integer units, ledger as source of truth, metrics, systemd/runbook, no entitlement in game path, no daily debit model.
-
-**Gaps:** Production VPS rehearsal with `ENVIRONMENT=production`, Phase 8 implementation (design doc exists; **design review is next gate**), prod API (HTTPS, backups, billing webhooks).
-
-## North star (strict order)
+You are **past** design and **past** implementation in git. The program is now in **go-live hardening**, not feature architecture.
 
 ```text
-Phase 7 closed
-→ Step 1: 6D host rehearsal (done on dev host; repeat on prod VPS with production env)
-→ Step 2: Phase 7.5 product / legal / runtime contract — **closed**
-→ Step 3: Phase 8 checkout design review (no implementation) ← **current gate**
-→ Step 4: Phase 8 checkout implementation (integer units via economy_service only; after design sign-off)
-→ Step 5: Prod API / webhook / HTTPS / backups hardening
+[done] Phases 4–7.5
+[done] Phase 8 design (tag)
+[done] Phase 8 implementation (#34)
+[now]  Staging / prod enablement + legal + HTTPS webhooks
 ```
 
-**Hard rules until Phase 8 implementation is reviewed:**
+## Current gate (operations, not new features)
 
-- No checkout code before **Phase 8 design** is written and agreed.
-- No real customer payments before **Phase 7** is deployed on the target DB and **Phase 7.5** contract is visible to operators.
-- Do not reintroduce float as source of truth for balances or ledger.
+| # | Gate | Done when |
+|---|------|-----------|
+| 1 | **Legal** — UK go/no-go for selling token packages | Written OK recorded |
+| 2 | **HTTPS** — production API + `POST /api/v1/billing/webhooks/stripe` reachable | URL + TLS verified |
+| 3 | **Staging smoke** — checkout session + test webhook → one credit, duplicate → no double credit | Script or manual runbook |
+| 4 | **Prod VPS 6D** — `ENVIRONMENT=production`, single poller | Checklist in `phase6d-vps-rehearsal-checklist.md` |
+| 5 | **Flags** — enable `BILLING_ENABLE_WEBHOOKS` then `BILLING_ENABLE_CHECKOUT` only after 1–3 | Host env only, not in git secrets |
 
-## What to do next (pick one track)
+## Maturity (today)
 
-| Priority | Work | Doc |
-|----------|------|-----|
-| 1 | Prod VPS 6D (production env) | `phase6d-vps-rehearsal-checklist.md` |
-| 2 | Phase 7.5 contract | `phase7.5-product-runtime-contract.md` (**closed**) |
-| 3 | **Phase 8 design review** (no code) | `phase8-token-package-checkout.md` |
-| 4 | Checkout implementation | After explicit follow-up task + design sign-off |
-| 5 | Prod API for webhooks | `../ops/deployment-contract.md`, cutover checklists |
+| Area | Score |
+|------|-------|
+| Game + ledger | **8/10** |
+| Telegram runtime | **~8/10** (prod VPS env still open) |
+| Payment **code** | **~7.5/10** (merged; needs live proof) |
+| Payment **live** | **~5–6/10** (blocked on legal + HTTPS + flags) |
 
-## Tags (reference)
+## CI baseline (your last run on `71c4fb2`)
 
-- `phase4-game-observability-green-2026-05-12`
-- `phase5-game-catalog-green-2026-05-12`
-- `phase6-balance-access-green-2026-05-14`
-- `phase6d-prod-telegram-polling-green-2026-05-14`
-- `phase7-token-units-accounting-green-2026-05-15`
-- `phase7.5-product-runtime-contract-green-2026-05-20`
+- **170** pytest passed  
+- ruff OK  
+- env contract OK  
+- pip-audit clean  
 
-**Suggested branch for Phase 8 design review:** `phase8-token-package-checkout-design-review` (docs only until design is signed off).
+## Suggested tag (optional)
+
+`phase8-token-package-checkout-green-2026-05-21` on `71c4fb2` after you accept #34 as the implementation milestone.
+
+## References
+
+- Design: `phase8-token-package-checkout.md`
+- Open questions: `phase8-design-review-notes.md`
+- 6D prod: `phase6d-vps-rehearsal-checklist.md`
+- Contract: `phase7.5-product-runtime-contract.md`
