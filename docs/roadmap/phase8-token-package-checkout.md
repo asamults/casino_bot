@@ -1,10 +1,8 @@
 # Phase 8 — Token package checkout (design)
 
-Status: **design review** (current gate).
+Status: **design closed** (PR #30 merged; tag `phase8-checkout-design-review-green-2026-05-20` @ `ef1b2db`). **Implementation blocked** until **`phase8-implementation-prep.md`** launch decisions are filled.
 
-**Implementation is blocked until this design is signed off in a merged PR** (all checklist items below marked `[x]` and no open “blocker” questions in `phase8-design-review-notes.md` without an explicit accept/defer).
-
-**Baseline:** `main` @ `79139e2`, tag `phase7.5-product-runtime-contract-green-2026-05-20`. Phases 6, 6D, 7, 7.5 closed.
+**Baseline:** `main` @ `ef1b2db`. Phases 6, 6D, 7, 7.5, 8 design review closed.
 
 **Prerequisites (met):**
 
@@ -175,6 +173,6 @@ Mark `[x]` only when verified against repo + Phase 7.5 contract.
 
 Open implementation branch `phase8-token-package-checkout` from `main`. Implement only this spec; run `ruff`, `pytest`, `PYTHONPATH=src python scripts/validate_env_contract.py --env-file .env.prod.example`. Do not change `TOKEN_UNIT_SCALE` or game gate without updating Phase 7.5.
 
-**Implementation is blocked until the design sign-off PR (this document + checklist) is merged.**
+**Next gate:** record launch decisions in `phase8-implementation-prep.md`, then open branch `phase8-token-package-checkout` for code.
 
-Open questions: `phase8-design-review-notes.md`.
+Deferred product/legal blockers: `phase8-design-review-notes.md` (counsel sign-off, prod HTTPS).
