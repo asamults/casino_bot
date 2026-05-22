@@ -39,7 +39,10 @@ class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
         if path in ("/api/v1/admin/refresh", "/admin/refresh"):
             auth = request.headers.get("Authorization", "").strip() or "no-auth"
             return f"refresh:{ip}:{auth}", settings.REFRESH_RATE_LIMIT_PER_MINUTE
-        if path == "/api/v1/billing/checkout/session":
+        if path in (
+            "/api/v1/billing/checkout/session",
+            "/api/v1/billing/checkout/token-package",
+        ):
             user_id = request.headers.get("x-user-id", "unknown")
             return f"billing-checkout:{ip}:{user_id}", min(
                 settings.WRITE_RATE_LIMIT_PER_MINUTE, 20

@@ -145,6 +145,9 @@ class Settings(BaseSettings):
     BILLING_PROVIDER_PRIMARY: Literal["stripe", "paddle"] = "stripe"
     BILLING_ENABLE_WEBHOOKS: bool = False
     BILLING_ENABLE_CHECKOUT: bool = False
+    # Optional return URLs for Telegram /balance CTA (token package checkout skeleton).
+    BILLING_TOKEN_PACKAGE_SUCCESS_URL: str = ""
+    BILLING_TOKEN_PACKAGE_CANCEL_URL: str = ""
     BILLING_FAIL_ON_MISSING_SECRETS_IN_PROD: bool = True
     STRIPE_WEBHOOK_SECRET: str = ""
     PADDLE_WEBHOOK_SECRET: str = ""

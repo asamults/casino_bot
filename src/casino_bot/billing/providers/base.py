@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -17,8 +17,10 @@ class NormalizedBillingEvent:
     plan_code: str | None
     current_period_end: datetime | None
     cancel_at_period_end: bool
-    user_hint: int | None
-    raw: dict[str, Any]
+    user_hint: int | None = None
+    package_id: str | None = None
+    payment_status: str | None = None
+    raw: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

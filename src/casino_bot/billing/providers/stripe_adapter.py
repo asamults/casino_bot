@@ -57,8 +57,28 @@ class StripeAdapter(BillingProviderAdapter):
 
     def parse_event(self, raw_body: bytes) -> NormalizedBillingEvent:
         payload = json.loads(raw_body.decode("utf-8"))
+        event_type = str(payload.get("type") or "")
         data = payload.get("data", {}).get("object", {})
         metadata = data.get("metadata") or {}
+
+        if event_type == "checkout.session.completed":
+            return NormalizedBillingEvent(
+                provider=self.provider_name,
+                external_event_id=str(payload.get("id") or ""),
+                event_type=event_type,
+                occurred_at=_to_dt(payload.get("created")),
+                customer_id=data.get("customer"),
+                subscription_id=None,
+                status=None,
+                plan_code=None,
+                current_period_end=None,
+                cancel_at_period_end=False,
+                user_hint=_to_int(metadata.get("user_id")),
+                package_id=(metadata.get("package_id") or "").strip() or None,
+                payment_status=str(data.get("payment_status") or ""),
+                raw=payload,
+            )
+
         plan = (
             data.get("items", {})
             .get("data", [{}])[0]
@@ -70,7 +90,7 @@ class StripeAdapter(BillingProviderAdapter):
         return NormalizedBillingEvent(
             provider=self.provider_name,
             external_event_id=str(payload.get("id") or ""),
-            event_type=str(payload.get("type") or ""),
+            event_type=event_type,
             occurred_at=_to_dt(payload.get("created")),
             customer_id=data.get("customer"),
             subscription_id=data.get("id"),
@@ -79,6 +99,8 @@ class StripeAdapter(BillingProviderAdapter):
             current_period_end=_to_dt(period_end),
             cancel_at_period_end=bool(data.get("cancel_at_period_end")),
             user_hint=_to_int(metadata.get("user_id")),
+            package_id=None,
+            payment_status=None,
             raw=payload,
         )
 
@@ -100,7 +122,8 @@ class StripeAdapter(BillingProviderAdapter):
     ) -> CheckoutSessionResult:
         session_id = f"cs_test_{secrets.token_hex(10)}"
         checkout_url = (
-            f"https://checkout.stripe.test/{session_id}?plan={plan_code}&uid={user_id}"
+            f"https://checkout.stripe.test/{session_id}"
+            f"?plan={plan_code}&uid={user_id}&package_id={plan_code}"
         )
         return CheckoutSessionResult(
             provider=self.provider_name,

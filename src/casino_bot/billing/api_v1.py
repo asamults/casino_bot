@@ -12,6 +12,7 @@ from casino_bot.core.database import get_db
 from casino_bot.services.billing_service import (
     create_checkout_session,
     create_portal_link,
+    create_token_package_checkout_session,
     create_webhook_event,
     get_user_subscription,
     request_cancel_subscription,
@@ -26,6 +27,12 @@ router = APIRouter(prefix="/api/v1/billing", tags=["billing"])
 
 class CheckoutBody(BaseModel):
     plan_code: str = Field(..., min_length=1, max_length=64)
+    success_url: str = Field(..., min_length=8, max_length=1024)
+    cancel_url: str = Field(..., min_length=8, max_length=1024)
+
+
+class TokenPackageCheckoutBody(BaseModel):
+    package_id: str = Field(..., min_length=1, max_length=64)
     success_url: str = Field(..., min_length=8, max_length=1024)
     cancel_url: str = Field(..., min_length=8, max_length=1024)
 
@@ -80,6 +87,21 @@ def billing_checkout_session(
         db,
         user_id=user_id,
         plan_code=payload.plan_code,
+        success_url=payload.success_url,
+        cancel_url=payload.cancel_url,
+    )
+
+
+@router.post("/checkout/token-package")
+def billing_token_package_checkout(
+    payload: TokenPackageCheckoutBody,
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    return create_token_package_checkout_session(
+        db,
+        user_id=user_id,
+        package_id=payload.package_id,
         success_url=payload.success_url,
         cancel_url=payload.cancel_url,
     )
