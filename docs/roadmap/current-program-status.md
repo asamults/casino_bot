@@ -1,6 +1,6 @@
 # Current program status
 
-Last updated for baseline: **`main` = `origin/main`**, HEAD **`71c4fb2`** — **Phase 8 token package checkout** (PR #34).
+Last updated for baseline: **`main` = `origin/main`**, HEAD **`91b92c5`** — Phase 8.1.1 legal docs (PR #35). Phase 8 code: PR #34 @ **`71c4fb2`**, tag **`phase8-token-package-checkout-green-2026-05-22`**.
 
 ## Phase closure table
 
@@ -11,68 +11,69 @@ Last updated for baseline: **`main` = `origin/main`**, HEAD **`71c4fb2`** — **
 | 6 | Balance gate `access_tokens_required` | Closed (`phase6-balance-access-green-2026-05-14`) |
 | 6D | Polling systemd + runbook + smoke | Closed in repo (`phase6d-prod-telegram-polling-green-2026-05-14`) |
 | 6D ops | Host rehearsal (dev env) | **Done** |
-| 6D ops | Prod VPS + `ENVIRONMENT=production` | **Pending** |
+| 6D ops | Prod VPS + `ENVIRONMENT=production` | **Pending** (part of 8.1 `ONE_PROD_POLLER_CONFIRMED`) |
 | 7 | Integer `token_units` | Closed (`phase7-token-units-accounting-green-2026-05-15`) |
 | 7.5 | Product/runtime contract | Closed (`phase7.5-product-runtime-contract-green-2026-05-20`) |
-| 8 design | Checkout design review | Closed (`phase8-checkout-design-review-green-2026-05-20` @ `ef1b2db`) |
-| 8 impl | Token package checkout **code** | **Closed in repo** (PR #34 @ `71c4fb2`) — `token_packages.py`, Stripe path, tests |
+| 8 design | Checkout design review | Closed (`phase8-checkout-design-review-green-2026-05-20`) |
+| 8 impl | Token package checkout **code** | **Closed** (PR #34, tag above) |
+| 8.1 | Go-live hardening | **Current program gate** — `phase8.1-go-live-hardening.md` |
+| 8.1.1 | Legal / `LEGAL_GO` counsel package | **Docs in repo** (PR #35); **gate not GREEN** until written counsel outcome |
 
 ### Git note (prep docs)
 
-- PR **#31** added `phase8-implementation-prep.md`; PR **#33** **reverted** it on `main`.
-- Launch decisions from prep live in **PR #31 commit history** / branch `phase8-implementation-prep`, not on current `main`. Re-merge or copy decisions into `phase8-token-package-checkout.md` if you want them on `main`.
+- PR **#31** added `phase8-implementation-prep.md`; PR **#33** reverted it on `main`.
+- Prep decisions live in #31 history only; design spec remains `phase8-token-package-checkout.md`.
 
-### What Phase 8 code does (summary)
+### Phase 8 code (summary)
 
-- Package IDs: **`pack_100`**, **`pack_1000`**, **`pack_10000`** → fixed **`delta_units`** via `economy_service`.
-- Stripe checkout + webhook crediting path (see `billing_service.py`, `tests/test_phase8_token_package_checkout.py`).
-- Telegram: checkout hints when **`BILLING_ENABLE_CHECKOUT=true`** (`user_ops` / balance flow).
-- Defaults: **`BILLING_ENABLE_CHECKOUT=false`**, **`BILLING_ENABLE_WEBHOOKS=false`** in examples — **no accidental live money**.
+- **`pack_100` / `pack_1000` / `pack_10000`** → fixed **`delta_units`** via `economy_service`.
+- Stripe checkout + `checkout.session.completed` webhook path (`tests/test_phase8_token_package_checkout.py`).
+- Telegram buy hint on `/balance` only when **`BILLING_ENABLE_CHECKOUT=true`** and return URLs set.
+- Defaults: **`BILLING_ENABLE_CHECKOUT=false`**, **`BILLING_ENABLE_WEBHOOKS=false`**.
 
-## Where you are on the roadmap
-
-You are **past** design and **past** implementation in git. The program is now in **go-live hardening**, not feature architecture.
+## North star
 
 ```text
 [done] Phases 4–7.5
-[done] Phase 8 design (tag)
-[done] Phase 8 implementation (#34)
-[now]  Staging / prod enablement + legal + HTTPS webhooks
+[done] Phase 8 design + implementation (#34, tag)
+[done] Phase 8.1.1 counsel documentation (#35) — not the same as LEGAL_GO GREEN
+[now]  Phase 8.1.1 → obtain counsel outcome; then 8.1.2–8.1.6 staging/prod gates
 ```
 
-## Current gate (operations, not new features)
+**No production GBP checkout** until all gates in `phase8.1-go-live-hardening.md` are GREEN (including **`LEGAL_GO`**).
 
-| # | Gate | Done when |
-|---|------|-----------|
-| 1 | **Legal** — UK go/no-go for selling token packages | Written OK recorded |
-| 2 | **HTTPS** — production API + `POST /api/v1/billing/webhooks/stripe` reachable | URL + TLS verified |
-| 3 | **Staging smoke** — checkout session + test webhook → one credit, duplicate → no double credit | Script or manual runbook |
-| 4 | **Prod VPS 6D** — `ENVIRONMENT=production`, single poller | Checklist in `phase6d-vps-rehearsal-checklist.md` |
-| 5 | **Flags** — enable `BILLING_ENABLE_WEBHOOKS` then `BILLING_ENABLE_CHECKOUT` only after 1–3 | Host env only, not in git secrets |
+## Current gate — Phase 8.1.1 (`LEGAL_GO`)
 
-## Maturity (today)
+| Step | Action | Doc |
+|------|--------|-----|
+| 1 | Send counsel package | `../legal/phase8.1.1-counsel-package-uk.md` |
+| 2 | Record outcome (outside git if confidential) | `../legal/LEGAL_GO-gate-record-template.md` |
+| 3 | Mark **`LEGAL_GO` GREEN** only on written GO or accepted CONDITIONAL | Ops log |
+
+Full gate list (staging, Stripe prod, HTTPS, idempotency, poller): **`phase8.1-go-live-hardening.md`**. Stage breakdown: **`phase8.1-stages-and-prompts.md`**.
+
+## Maturity (subjective)
 
 | Area | Score |
 |------|-------|
 | Game + ledger | **8/10** |
-| Telegram runtime | **~8/10** (prod VPS env still open) |
-| Payment **code** | **~7.5/10** (merged; needs live proof) |
-| Payment **live** | **~5–6/10** (blocked on legal + HTTPS + flags) |
+| Telegram runtime | **~8/10** (prod VPS env open) |
+| Payment **code** | **~7.5/10** |
+| Payment **live** | **~5–6/10** (legal + staging/prod proof) |
 
-## CI baseline (your last run on `71c4fb2`)
+## CI baseline (docs-only changes do not require re-run; last known on `91b92c5`)
 
-- **170** pytest passed  
-- ruff OK  
-- env contract OK  
-- pip-audit clean  
+- **170** pytest, ruff, env contract, pip-audit — green on Phase 8 impl baseline
 
-## Suggested tag (optional)
+## Tags (reference)
 
-`phase8-token-package-checkout-green-2026-05-21` on `71c4fb2` after you accept #34 as the implementation milestone.
+- `phase8-token-package-checkout-green-2026-05-22` → `71c4fb2`
+- `phase8.1-go-live-hardening-green-YYYY-MM-DD` — optional after all 8.1 gates
 
 ## References
 
-- Design: `phase8-token-package-checkout.md`
-- Open questions: `phase8-design-review-notes.md`
-- 6D prod: `phase6d-vps-rehearsal-checklist.md`
+- Go-live: `phase8.1-go-live-hardening.md`, `phase8.1-stages-and-prompts.md`
+- Legal 8.1.1: `../legal/phase8.1.1-counsel-package-uk.md`
+- Design: `phase8-token-package-checkout.md`, `phase8-design-review-notes.md`
 - Contract: `phase7.5-product-runtime-contract.md`
+- 6D prod: `phase6d-vps-rehearsal-checklist.md`
